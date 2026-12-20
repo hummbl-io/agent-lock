@@ -8,9 +8,12 @@ implementation suitable for testing and air-gapped use.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import urlsplit
+
+from ._json import decode_object, require_object
+from .live import _default_urlopen
 
 
 class Resolver(Protocol):
@@ -34,12 +37,13 @@ class FileRegistry:
     """
 
     def __init__(self, data: dict[str, Any]):
-        self._models = data.get("models", {}) if isinstance(data, dict) else {}
-        self._tools = data.get("tools", {}) if isinstance(data, dict) else {}
+        data = require_object(data)
+        self._models = require_object(data.get("models", {}))
+        self._tools = require_object(data.get("tools", {}))
 
     @classmethod
-    def load(cls, path: str | Path) -> "FileRegistry":
-        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+    def load(cls, path: str | Path) -> FileRegistry:
+        return cls(decode_object(Path(path).read_text(encoding="utf-8")))
 
     def resolve_model(self, name: str, provider: str | None = None, pin: str | None = None) -> dict[str, Any]:
         entry = self._models.get(name)
@@ -61,12 +65,13 @@ class UrlRegistry(FileRegistry):
     """Registry loaded from a URL (http/https/file) via stdlib urllib."""
 
     @classmethod
-    def load(cls, url: str) -> "UrlRegistry":
-        import urllib.request
-
-        with urllib.request.urlopen(url) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return cls(data)
+    def load(cls, url: str | Path) -> UrlRegistry:
+        if isinstance(url, Path):
+            url = url.absolute().as_uri()
+        if urlsplit(url).scheme not in {"file", "http", "https"}:
+            raise ValueError("unsupported registry URL scheme")
+        with _default_urlopen(url) as resp:
+            return cls(decode_object(resp.read().decode("utf-8")))
 
 
 class CompositeResolver:

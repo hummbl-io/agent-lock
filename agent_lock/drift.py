@@ -68,7 +68,7 @@ def _schema_change(
     if "schema_sha256" in live and live["schema_sha256"] != expected:
         return "schema hash changed"
     schema = live.get("schema")
-    if schema is None and resolver is not None:
+    if "schema" not in live and resolver is not None:
         try:
             schema = resolver.resolve_tool_schema(live["name"], live.get("version"))
         except LookupError:
