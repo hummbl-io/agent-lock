@@ -1,7 +1,7 @@
 # agent-lock
 
 Producer for **hash-addressed agent configuration lockfiles** — the companion
-to the [`acve`](https://github.com/hummbl-dev/acve) registry. acve *validates*
+to the [`acve`](https://github.com/hummbl-io/acve) registry. acve *validates*
 and *matches* lockfiles; this package *produces* them.
 
 A lockfile pins a resolved agent configuration (harness + model + goals + tools
@@ -30,6 +30,10 @@ v0.1 — canonicalization, hashing, produce, verify, `lock` (tool schema
 pinning), model-pin validation, registry-backed `resolve` (`FileRegistry`,
 `UrlRegistry`, `CompositeResolver`), live hosted sources (`OllamaResolver`,
 `OpenRouterResolver`), and `drift` detection.
+
+## Security
+
+[Report security issues privately](SECURITY.md) using synthetic examples.
 
 ## License
 
