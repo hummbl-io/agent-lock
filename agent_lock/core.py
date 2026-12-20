@@ -35,8 +35,11 @@ def config_sha256(doc: dict[str, Any]) -> str:
 
 def verify(doc: dict[str, Any]) -> bool:
     """True iff provenance.config_sha256 equals the computed hash."""
-    claimed = doc.get("provenance", {}).get("config_sha256")
-    return bool(claimed) and claimed == config_sha256(doc)
+    provenance = doc.get("provenance")
+    if not isinstance(provenance, dict):
+        return False
+    claimed = provenance.get("config_sha256")
+    return isinstance(claimed, str) and claimed == config_sha256(doc)
 
 
 def schema_sha256(schema: dict[str, Any]) -> str:
