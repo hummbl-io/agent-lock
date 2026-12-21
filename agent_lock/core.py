@@ -1,16 +1,8 @@
 """Hash-addressed agent configuration lockfiles.
 
-Companion to the `acve` registry: acve validates and matches lockfiles, this
-package produces them. A lockfile pins a resolved agent configuration
-(harness + model + goals + tools + permissions + policy) to a deterministic
-unit identity: `provenance.config_sha256`, the SHA-256 of the RFC 8785 (JCS)
-canonicalization of the document with `provenance` excluded.
-
-Ponytail: not a full RFC 8785 implementation. ECMAScript number serialization
-is approximated by Python `repr`, which agrees for integers and common floats
-but can diverge on edge cases (e.g. 1e21). The hash contract is the canonical
-bytes, not this code; swap in a real JCS library if cross-implementation
-identity is required.
+The v0.1 configuration digest covers the document without top-level
+provenance. It uses compact, sorted Python JSON with ASCII escaping.
+Unicode escaping and number formatting can differ from RFC 8785 (JCS).
 """
 
 from __future__ import annotations
@@ -35,12 +27,15 @@ def config_sha256(doc: dict[str, Any]) -> str:
 
 def verify(doc: dict[str, Any]) -> bool:
     """True iff provenance.config_sha256 equals the computed hash."""
-    claimed = doc.get("provenance", {}).get("config_sha256")
-    return bool(claimed) and claimed == config_sha256(doc)
+    provenance = doc.get("provenance")
+    if not isinstance(provenance, dict):
+        return False
+    claimed = provenance.get("config_sha256")
+    return isinstance(claimed, str) and claimed == config_sha256(doc)
 
 
 def schema_sha256(schema: dict[str, Any]) -> str:
-    """SHA-256 of a tool's JSON schema (JCS canonicalization)."""
+    """SHA-256 of a tool's JSON schema using the v0.1 encoding."""
     return hashlib.sha256(
         json.dumps(schema, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
     ).hexdigest()
